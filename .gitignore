@@ -1,0 +1,11 @@
+# Godot 4.x — gerado pelo editor, não versionar
+.godot/
+*.godot.uid
+
+# Builds/exportações locais
+exports/
+build/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

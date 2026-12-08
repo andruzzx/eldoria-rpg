@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Ícone provisório: espada com cruz vermelha (identidade do RPG 2D Fantasy) -->
+  <rect width="128" height="128" rx="16" fill="#2d2a26"/>
+  <rect x="60" y="12" width="8" height="72" rx="3" fill="#d8d8e0"/>
+  <polygon points="64,4 72,14 56,14" fill="#d8d8e0"/>
+  <rect x="44" y="84" width="40" height="8" rx="3" fill="#6b4a2f"/>
+  <rect x="58" y="92" width="12" height="24" rx="4" fill="#3a2f28"/>
+  <rect x="60" y="34" width="8" height="18" fill="#c0392b"/>
+  <rect x="54" y="40" width="20" height="8" fill="#c0392b"/>
+</svg>
