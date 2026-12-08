@@ -10,5 +10,6 @@ func _ready() -> void:
 	speed = 30.0
 	damage = 5
 	xp_reward = 10
+	gold_reward = 3
 	super._ready()
 	$Sprite.texture = SpriteFactory.slime_texture()

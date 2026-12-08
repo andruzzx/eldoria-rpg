@@ -1,10 +1,95 @@
 # Changelog — RPG 2D Fantasy (Eldoria)
 
+## Etapa 2 — Combate, classes e interface (2026-12-07)
+
+Combate em tempo real, escolha de classe na tela de título e HUD de RPG.
+Enviado ao GitHub `andruzzx/eldoria-rpg` (branch main).
+
+### Criado
+
+- **Combate em tempo real**: ataque básico do jogador (J ou Z) com alcance
+  corpo a corpo à frente, consulta direta ao espaço físico
+  (`Combat.query_enemies`), dano com números flutuantes na tela (branco
+  normal, dourado com "!" no crítico) e animação de ataque do cavaleiro.
+  Slime com vida: ao chegar a 0, morre, some e dá 10 de XP + 3 de ouro, com
+  25% de chance de deixar uma poção de vida.
+- **Dano por contato**: encostar no slime tira 5 de vida do jogador, com
+  invulnerabilidade de 0,6 s (e piscada do sprite) para não levar vários
+  golpes no mesmo toque. Morte do jogador restaura a vida/mana, volta ao
+  spawn, mostra "Você morreu! Renascendo..." e salva o jogo.
+- **Regras puras de combate** (`scripts/combat/combat.gd`): dano, crítico
+  (base, ou base x2 no crítico), poder mágico (INT*2 + nível), dano de
+  habilidade e mapeamento classe → habilidade. Sem nós de cena, testável
+  sem abrir o jogo.
+- **Classes** (`data/skills.json` + `PlayerStats.apply_class`): tela de
+  título (`scenes/title.tscn`, agora a cena inicial do projeto) com nome do
+  herói, escolha entre Espadachim, Mago, Arqueiro e Gatuno (atributos-base,
+  descrição e habilidade mostrados) e botões Novo Jogo / Continuar (usa o
+  save, quando existe). Cada classe dá 1 habilidade ativa com recarga:
+  Espadachim "Golpe Poderoso" (2x ataque corpo a corpo, 10 MP, 4 s), Mago
+  "Bola de Fogo" (projétil, 2x poder mágico, 12 MP, 3 s), Arqueiro "Flecha
+  Dupla" (2 projéteis, 1x ataque cada, 8 MP, 3 s) e Gatuno "Golpe Furtivo"
+  (2x ataque com +50 de crítico, 8 MP, 5 s). A habilidade aparece na HUD
+  com o tempo de recarga; mana regenera 2/s.
+- **Projéteis** (`scripts/combat/projectile.gd`): Area2D criada por código,
+  com textura procedural de bola de fogo ou flecha (novas no SpriteFactory),
+  velocidade 420, vida de 2 s; some ao atingir inimigo (causa o dano) ou o
+  cenário. Não acerta o jogador.
+- **Interface de RPG** (`Main._build_hud`): barras de vida (vermelha), mana
+  (azul) e XP (dourada), nível, nome da habilidade com recarga, contador de
+  poções, painel de atributos (FOR/AGI/VIT/INT/DES/SOR, ouro e pontos,
+  abre/fecha com C ou Tab) e aviso de morte. Moedas e fim da demo continuam
+  como na Etapa 1.
+- **Inventário simples** (`scripts/systems/inventory.gd`): poções de vida
+  (começa com 3, usa com Q), cura de 40% da vida máxima (mínimo 30), sem
+  uso com vida cheia ou sem poção. Salvo junto no `savegame.json`.
+- **Novos sinais no autoload Game**: `enemy_defeated`, `player_died`,
+  `player_hurt`, `damage_dealt`, `stats_changed`, `potion_used`,
+  `skill_used`; estado da sessão (`session_stats`, `session_inventory`).
+- **Testes** (`scripts/core/test_combat.gd`): 41 verificações de combate e
+  classes (ataque, morte de slime com XP/ouro, dano por contato, poção,
+  habilidades e recarga, projétil, morte/respawn, save/load com classe e
+  inventário, tela de título).
+
+### Testado de verdade
+
+- Importação com `godot --headless --path . --import`: saída limpa, exit 0.
+- `test_foundation.gd`: **34/34 PASS** (sem regressão).
+- `test_scene.gd`: **12/12 PASS** (sem regressão).
+- `test_combat.gd`: **41/41 PASS** — HUD com vida máx 130 (Espadachim VIT 8),
+  ataque de 17 de dano no slime, número de dano na cena, morte do slime com
+  +10 XP e +3 ouro, dano por contato, poção curando até a vida cheia (3→2),
+  Mago com INT 9 / vida 90 / mana 92, Bola de Fogo com 38 de dano, Flecha
+  Dupla com 11 por flecha, Golpe Furtivo com 22, habilidade custando 12 de MP
+  com recarga e projétil na cena, morte com respawn e aviso, save/load
+  preservando classe Mago, INT 9, XP 10, ouro 3 e 2 poções, tela de título
+  com 4 botões de classe e Novo Jogo. Exit 0.
+- Cena inicial (tela de título) com `--headless --quit-after 180`: saída
+  limpa, exit 0, sem erros.
+
+### Corrigido durante a etapa
+
+- Primeira rodada do teste de combate falhou em 1 de 41: o número de dano
+  não aparecia na contagem do teste porque o nó criado com
+  `DamageNumber.new()` não recebe o nome da classe automaticamente.
+  Corrigido nomeando o nó explicitamente no Main.
+- Erro de script na tela de título (`_desc_label` nulo): a descrição da
+  classe era atualizada antes do rótulo existir. Corrigido reordenando o
+  `_ready` do título.
+
+### Não feito nesta etapa (vai para a Etapa 3)
+
+- Árvore de habilidades, evoluções de classe e pontos de atributo/habilidade.
+- Armas, armaduras, acessórios, raridades, loja, crafting e economia.
+- Missões, diário de missões e novas regiões (Floresta Antiga, Minas, etc.).
+- Dungeons, chefes e monstros novos (só o Slime Verde existe).
+- Pixel art final (sprites continuam placeholders gerados por código).
+- Exportação para Android/PC.
+
 ## Etapa 1 — Fundação (2026-12-07)
 
-Fundação jogável do projeto Godot 4.3. Repositório GitHub `andruzzx/eldoria-rpg`
-criado (privado, vazio); esta etapa **não** foi enviada ao GitHub — fica local em
-`~/workspace/rpg-fantasy-2d/` até a decisão de push.
+Fundação jogável do projeto Godot 4.3. Enviada ao GitHub `andruzzx/eldoria-rpg`
+(branch main, commit `86033abbc00fbf815981018163c375dec9caf575`).
 
 ### Criado
 
@@ -95,4 +180,3 @@ criado (privado, vazio); esta etapa **não** foi enviada ao GitHub — fica loca
 - Dungeons, chefes, missões e novas regiões.
 - Pixel art final (sprites atuais são placeholders gerados por código).
 - Exportação para Android/PC.
-- Push para o GitHub (aguardando decisão).

@@ -50,6 +50,14 @@ static func _knight_image(pose: String) -> Image:
 			_rect(img, 5, 19, 3, 2, Color("#3a2f28"))
 			_rect(img, 8, 16, 2, 3, Color("#3a2f28"))
 			_rect(img, 8, 19, 3, 2, Color("#3a2f28"))
+		"attack":
+			# Espada estendida para a frente, corpo inclinado no golpe.
+			_rect(img, 12, 8, 3, 1, Color("#d8d8e0"))
+			_rect(img, 11, 7, 1, 3, Color("#6b4a2f"))
+			_rect(img, 6, 16, 2, 6, Color("#3a2f28"))
+			_rect(img, 8, 16, 2, 6, Color("#3a2f28"))
+			_rect(img, 6, 22, 2, 1, Color("#202020"))
+			_rect(img, 8, 22, 2, 1, Color("#202020"))
 		_:
 			_rect(img, 6, 16, 2, 6, Color("#3a2f28"))
 			_rect(img, 8, 16, 2, 6, Color("#3a2f28"))
@@ -63,16 +71,20 @@ static func knight_frames() -> SpriteFrames:
 	frames.add_animation("idle")
 	frames.add_animation("run")
 	frames.add_animation("jump")
+	frames.add_animation("attack")
 	frames.set_animation_speed("idle", 2.0)
 	frames.set_animation_speed("run", 8.0)
 	frames.set_animation_speed("jump", 1.0)
+	frames.set_animation_speed("attack", 6.0)
 	frames.set_animation_loop("idle", true)
 	frames.set_animation_loop("run", true)
 	frames.set_animation_loop("jump", false)
+	frames.set_animation_loop("attack", false)
 	frames.add_frame("idle", ImageTexture.create_from_image(_knight_image("idle")))
 	frames.add_frame("run", ImageTexture.create_from_image(_knight_image("run_a")))
 	frames.add_frame("run", ImageTexture.create_from_image(_knight_image("run_b")))
 	frames.add_frame("jump", ImageTexture.create_from_image(_knight_image("jump")))
+	frames.add_frame("attack", ImageTexture.create_from_image(_knight_image("attack")))
 	return frames
 
 
@@ -120,4 +132,32 @@ static func coin_texture() -> ImageTexture:
 			var d := dx * dx + dy * dy
 			if d <= 30.0:
 				img.set_pixel(x, y, light if d <= 12.0 else gold)
+	return ImageTexture.create_from_image(img)
+
+
+## Bola de fogo, 12x12: núcleo amarelo, meio laranja, borda vermelha.
+static func fireball_texture() -> ImageTexture:
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	for y in range(12):
+		for x in range(12):
+			var dx := x - 5.5
+			var dy := y - 5.5
+			var d := dx * dx + dy * dy
+			if d <= 30.0:
+				if d <= 6.0:
+					img.set_pixel(x, y, Color("#ffe066"))
+				elif d <= 16.0:
+					img.set_pixel(x, y, Color("#f4842a"))
+				else:
+					img.set_pixel(x, y, Color("#c0392b"))
+	return ImageTexture.create_from_image(img)
+
+
+## Flecha, 14x4: ponta, haste e penas.
+static func arrow_texture() -> ImageTexture:
+	var img := Image.create(14, 4, false, Image.FORMAT_RGBA8)
+	_rect(img, 11, 1, 3, 2, Color("#c0c0c8"))
+	_rect(img, 3, 1, 8, 2, Color("#8a5a2b"))
+	_rect(img, 0, 0, 3, 1, Color("#f2f2f2"))
+	_rect(img, 0, 3, 3, 1, Color("#f2f2f2"))
 	return ImageTexture.create_from_image(img)

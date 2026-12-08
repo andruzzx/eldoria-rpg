@@ -33,6 +33,10 @@ static func classes() -> Dictionary:
 	return load_json("res://data/classes.json")
 
 
+static func skills() -> Dictionary:
+	return load_json("res://data/skills.json")
+
+
 ## Validação simples: confere se as chaves obrigatórias existem.
 static func validate_attributes(data: Dictionary) -> bool:
 	if not data.has("atributos"):
@@ -48,5 +52,21 @@ static func validate_classes(data: Dictionary) -> bool:
 		return false
 	for key in ["espadachim", "mago", "arqueiro", "gatuno"]:
 		if not data["classes"].has(key):
+			return false
+	return true
+
+
+static func validate_skills(data: Dictionary) -> bool:
+	if not data.has("skills") or not data.has("classe_para_habilidade"):
+		return false
+	for key in ["golpe_poderoso", "bola_de_fogo", "flecha_dupla", "golpe_furtivo"]:
+		if not data["skills"].has(key):
+			return false
+		var skill: Dictionary = data["skills"][key]
+		for field in ["nome", "classe", "tipo", "custo_mp", "recarga", "multiplicador"]:
+			if not skill.has(field):
+				return false
+	for class_id in ["espadachim", "mago", "arqueiro", "gatuno"]:
+		if not data["classe_para_habilidade"].has(class_id):
 			return false
 	return true

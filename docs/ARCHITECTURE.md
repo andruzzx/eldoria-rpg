@@ -1,8 +1,8 @@
 # Arquitetura — RPG 2D Fantasy (Eldoria)
 
-> Etapa 1 — fundação. Este documento descreve a arquitetura planejada e o que já
-> existe. Nada aqui é promessa de funcionalidade pronta: o que está marcado como
-> "Etapa 2+" ainda não foi implementado.
+> Etapa 2 — combate, classes e interface. Este documento descreve a arquitetura
+> planejada e o que já existe. Nada aqui é promessa de funcionalidade pronta:
+> o que está marcado como "Etapa 3+" ainda não foi implementado.
 
 ## Visão geral
 
@@ -33,45 +33,52 @@ Nenhum recurso protegido de outros jogos é usado.
 rpg-fantasy-2d/
 ├── project.godot          # Godot 4.3, janela 1280x720, pixel art (nearest)
 ├── icon.svg               # ícone provisório
-├── scenes/                # cenas: main, player, coin, npc, slime
+├── scenes/                # title, main, player, coin, npc, slime
 ├── scripts/
-│   ├── core/              # Game (autoload), Main, SpriteFactory, testes
+│   ├── core/              # Game (autoload), Main, Title, SpriteFactory, testes
 │   ├── player/            # Player (CharacterBody2D), PlayerStats (Resource)
 │   ├── enemies/           # Enemy (base), Slime
-│   └── systems/           # Coin, NPC, Goal, DataLoader, SaveManager
-├── data/                  # JSON: attributes, classes (monsters e items na Etapa 2)
+│   ├── combat/            # Combat (regras puras), Projectile
+│   └── systems/           # Coin, NPC, Goal, DataLoader, SaveManager,
+│                          # DamageNumber, Inventory
+├── data/                  # JSON: attributes, classes, skills
 ├── docs/                  # esta arquitetura, changelog
-└── assets/                # pixel art final (Etapa 2+)
+└── assets/                # pixel art final (Etapa 3+)
 ```
 
 ## Módulos
 
 | Módulo | Estado | Descrição |
 |---|---|---|
-| Core / Game | Etapa 1 | Autoload: sinais, constantes do mundo, estado da sessão |
-| Player | Etapa 1 | Movimento, pulo variável, gravidade, colisão, câmera, animações |
-| PlayerStats | Etapa 1 | Atributos FOR/AGI/VIT/INT/DES/SOR, vida/mana, nível/XP, fórmulas |
-| Inimigos | Etapa 1 (base) | Classe base `Enemy` + Slime patrulhando; dano e recompensa na Etapa 2 |
-| Itens / Moedas | Etapa 1 (base) | Moeda coletável; inventário e raridades na Etapa 2 |
-| NPCs | Etapa 1 (base) | Diálogo simples com E; loja e missões na Etapa 2 |
-| Dados (JSON) | Etapa 1 | Atributos e classes validados pelo DataLoader |
-| Salvamento | Etapa 1 (base) | SaveManager em JSON com versão; tela de título na Etapa 2 |
-| Combate | Etapa 2 | Ataque básico, habilidades, recargas, crítico, status |
-| Classes | Etapa 2 | Escolha de classe na criação, árvore de habilidades, evoluções |
-| Inventário | Etapa 2 | Armas, armaduras, acessórios, consumíveis, materiais |
-| Economia | Etapa 2 | NPCs comerciantes, compra/venda, crafting, aprimoramento |
+| Core / Game | Etapa 2 | Autoload: sinais, constantes do mundo, estado da sessão |
+| Player | Etapa 2 | Movimento, pulo variável, gravidade, colisão, câmera, animações, combate, habilidades, poções |
+| PlayerStats | Etapa 2 | Atributos FOR/AGI/VIT/INT/DES/SOR, vida/mana, nível/XP, fórmulas, aplicação de classe |
+| Inimigos | Etapa 2 | Classe base `Enemy` + Slime: vida, morte com XP/ouro, dano por contato |
+| Itens / Moedas | Etapa 2 (base) | Moeda coletável; inventário simples com poções de vida |
+| NPCs | Etapa 1 (base) | Diálogo simples com E; loja e missões na Etapa 3 |
+| Dados (JSON) | Etapa 2 | Atributos, classes e habilidades validados pelo DataLoader |
+| Salvamento | Etapa 2 | SaveManager em JSON com versão; tela de título com Novo Jogo / Continuar |
+| Combate | Etapa 2 | Ataque básico, habilidades, recargas, crítico, projéteis, números de dano |
+| Classes | Etapa 2 | Escolha de classe na criação (4 iniciais); árvore de habilidades e evoluções na Etapa 3 |
+| Inventário | Etapa 2 | Poções de vida; armas, armaduras, acessórios e materiais na Etapa 3 |
+| Economia | Etapa 3 | NPCs comerciantes, compra/venda, crafting, aprimoramento |
 | Dungeons | Etapa 3 | Regiões com dificuldade, chefes, recompensas, segredos |
-| Missões | Etapa 2 | Diário de missões, recompensas, itens de missão |
-| Mundo | Etapa 2+ | Vila, Floresta Antiga, Minas, Caverna, Cidade Principal |
+| Missões | Etapa 3 | Diário de missões, recompensas, itens de missão |
+| Mundo | Etapa 3+ | Vila, Floresta Antiga, Minas, Caverna, Cidade Principal |
 | Multiplayer | Futuro | IDs únicos, servidor autoritativo, grupos, guildas, mercado |
 
-## Fluxo de dados (Etapa 1)
+## Fluxo de dados (Etapa 2)
 
 ```
+Tela de título → Game.session_stats/session_inventory → Main.setup(Player)
 Entrada (Input Map) → Player._physics_process → move_and_slide
-Coin/NPC/Goal (Area2D) → sinais do Game → Main (HUD)
-PlayerStats ← fórmulas ← data/attributes.json (via DataLoader)
-SaveManager ⇄ user://savegame.json (JSON + save_version)
+Ataque (J) → Combat.query_enemies → Enemy.take_damage → Game.damage_dealt
+  → Main (número de dano) ; morte → Game.enemy_defeated → Main (XP/ouro)
+Habilidade (K) → Combat.skill_damage → projétil (Mago/Arqueiro) ou golpe (Espadachim/Gatuno)
+Contato com slime → Player.take_damage → morte → respawn + save
+PlayerStats ← fórmulas ← data/attributes.json + data/classes.json + data/skills.json
+SaveManager ⇄ user://savegame.json (JSON + save_version + inventário)
+HUD (Main) ← sinais Game.stats_changed / potion_used / skill_used
 ```
 
 ## Decisões técnicas
@@ -84,17 +91,37 @@ SaveManager ⇄ user://savegame.json (JSON + save_version)
   com stretch `canvas_items`.
 - **Sprites procedurais na Etapa 1** (`SpriteFactory` gera texturas por código).
   A pixel art final substituirá as funções da fábrica sem mudar cenas ou gameplay.
-- **JSON para dados na Etapa 1.** Na Etapa 2, parte dos dados vira Resources
+- **JSON para dados.** Na Etapa 2, parte dos dados vira Resources
   (classes, monstros, habilidades, equipamentos), como planejado no projeto.
+  Por enquanto, habilidades também vivem em `data/skills.json`, validadas
+  pelo DataLoader — a migração para Resources fica para a Etapa 3.
 - **Câmera filha do jogador**, com limites do mapa e suavização.
+- **Regras de combate puras** (`scripts/combat/combat.gd`): dano, crítico e
+  consulta de inimigos não dependem de nós de cena, então podem ser testadas
+  sem abrir o jogo e, no futuro, rodar no servidor autoritativo.
+- **HUD montado em código** (`Main._build_hud`): barras e rótulos são criados
+  pelo script para não depender de edição manual da cena.
+- **Tela de título separada** (`scenes/title.tscn` + `title.gd`): é a cena
+  inicial do projeto; a cena de teste continua acessível direto por
+  `res://scenes/main.tscn`.
 
 ## Testes
 
 - `scripts/core/test_foundation.gd`: valida fórmulas, JSON, save/load, sprites e
   Input Map. Roda sem janela: `godot --headless --path . -s res://scripts/core/test_foundation.gd`
+- `scripts/core/test_scene.gd`: valida a cena principal (andar, pular, coletar,
+  respawn, fim). Roda sem janela: `godot --headless --path . -s res://scripts/core/test_scene.gd`
+- `scripts/core/test_combat.gd`: valida combate, classes, habilidades, poções,
+  morte/respawn, save/load com classe e inventário, e a tela de título.
+  Roda sem janela: `godot --headless --path . -s res://scripts/core/test_combat.gd`
 - Cena principal: `godot --headless --path . --quit-after 180` roda 180 quadros
-  da cena de teste e sai (valida `_ready`, física e sinais sem erros).
+  da cena inicial (tela de título, desde a Etapa 2) e sai (valida `_ready`
+  sem erros).
 - Checagem de sintaxe: `godot --headless --path . --check-only --script <arquivo.gd>`
+- Limitação conhecida: testes `-s` não podem usar o identificador `Game`
+  (autoload) na compilação isolada; acessam o autoload por
+  `root.get_node("Game")`, como o `test_scene.gd` já fazia. Os scripts do
+  jogo usam `Game` normalmente, pois no jogo o autoload existe.
 
 ## Multiplayer futuro (preparação, não implementação)
 

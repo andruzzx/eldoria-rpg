@@ -46,8 +46,28 @@ func attack_power() -> int:
 	return int(attributes["FOR"]) * 2 + level
 
 
+func magic_power() -> int:
+	return int(attributes["INT"]) * 2 + level
+
+
 func crit_chance() -> float:
 	return 5.0 + float(attributes["SOR"]) * 0.5 + float(attributes["DES"]) * 0.2
+
+
+## Aplica uma classe ao personagem: atributos-base do data/classes.json,
+## vida e mana cheias. Usado na criação de personagem (tela de título).
+func apply_class(class_id: String, classes_data: Dictionary) -> void:
+	var classes: Dictionary = classes_data.get("classes", {})
+	if not classes.has(class_id):
+		push_error("PlayerStats: classe desconhecida: %s" % class_id)
+		return
+	self.class_id = class_id
+	var base: Dictionary = classes[class_id].get("atributos_base", {})
+	for key in ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]:
+		if base.has(key):
+			attributes[key] = int(base[key])
+	hp = hp_max()
+	mp = mp_max()
 
 
 func gain_xp(amount: int) -> void:
