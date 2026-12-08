@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/npc.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/slime.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/systems/goal.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/systems/portal.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/merchant.tscn" id="8"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground1"]
 size = Vector2(1500, 64)
@@ -17,6 +19,9 @@ size = Vector2(940, 64)
 size = Vector2(120, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_goal"]
+size = Vector2(60, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(60, 100)
 
 [node name="Main" type="Node2D"]
@@ -251,6 +256,33 @@ text = "Vila de Aldoria"
 [node name="NPC" parent="." instance=ExtResource("4")]
 position = Vector2(520, 656)
 
+[node name="Merchant" parent="." instance=ExtResource("8")]
+position = Vector2(720, 656)
+
+[node name="PortalForest" type="Area2D" parent="."]
+position = Vector2(2500, 656)
+script = ExtResource("7")
+target_scene = "res://scenes/forest.tscn"
+spawn_position = Vector2(120, 656)
+portal_name = "Floresta Antiga"
+
+[node name="Arch" type="ColorRect" parent="PortalForest"]
+position = Vector2(-18, -100)
+size = Vector2(36, 100)
+color = Color(0.55, 0.75, 0.95, 0.7)
+
+[node name="Collision" type="CollisionShape2D" parent="PortalForest"]
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="Label" type="Label" parent="PortalForest"]
+position = Vector2(-70, -130)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "→ Floresta Antiga (entre)"
+
 [node name="Coin1" parent="." instance=ExtResource("3")]
 position = Vector2(250, 630)
 
@@ -291,7 +323,7 @@ position = Vector2(1050, 656)
 position = Vector2(1900, 656)
 
 [node name="Goal" type="Node2D" parent="."]
-position = Vector2(2480, 656)
+position = Vector2(2400, 656)
 script = ExtResource("6")
 
 [node name="Pole" type="ColorRect" parent="Goal"]

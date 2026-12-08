@@ -1,15 +1,10 @@
 class_name Slime
 extends Enemy
-## Slime de teste: patrulha devagar de um lado para o outro.
-## Sem ataque na Etapa 1 — serve para validar a estrutura de inimigos.
+## Slime Verde: patrulha devagar de um lado para o outro.
+## Dados em data/monsters.json (vida 20, XP 10, drops de gosma).
 
 
 func _ready() -> void:
-	monster_name = "Slime Verde"
-	hp_max = 20
-	speed = 30.0
-	damage = 5
-	xp_reward = 10
-	gold_reward = 3
+	setup_from_data("slime_verde", DataLoader.monsters())
 	super._ready()
 	$Sprite.texture = SpriteFactory.slime_texture()

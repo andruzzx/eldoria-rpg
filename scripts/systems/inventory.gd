@@ -1,9 +1,9 @@
 class_name Inventory
 extends RefCounted
-## Inventário simples (Etapa 2): poções de vida e contagem de itens.
+## Inventário (Etapa 3): poções de vida, materiais, equipamentos e itens
+## de missão, todos no mesmo dicionário id → quantidade.
 ## Ouro vive em PlayerStats.gold; moedas coletadas no mundo entram no
 ## Game.coins (sessão) e o ouro de monstros vai para o stats.
-## Itens futuros (armas, armaduras, materiais) usam o mesmo dicionário.
 
 const POTION_ID := "pocao_vida"
 const POTION_HEAL_FRACTION := 0.4
@@ -14,11 +14,34 @@ var items := {POTION_ID: STARTING_POTIONS}
 
 
 func potion_count() -> int:
-	return int(items.get(POTION_ID, 0))
+	return count(POTION_ID)
+
+
+func count(item_id: String) -> int:
+	return int(items.get(item_id, 0))
+
+
+func has(item_id: String, amount: int = 1) -> bool:
+	return count(item_id) >= amount
+
+
+func add_item(item_id: String, amount: int = 1) -> void:
+	items[item_id] = count(item_id) + amount
+
+
+func remove_item(item_id: String, amount: int = 1) -> bool:
+	if not has(item_id, amount):
+		return false
+	var left := count(item_id) - amount
+	if left <= 0:
+		items.erase(item_id)
+	else:
+		items[item_id] = left
+	return true
 
 
 func add_potion(amount: int = 1) -> void:
-	items[POTION_ID] = potion_count() + amount
+	add_item(POTION_ID, amount)
 
 
 ## Usa uma poção: cura 40% da vida máxima (mínimo 30). Falha sem poção
@@ -30,7 +53,7 @@ func use_potion(stats: PlayerStats) -> bool:
 		return false
 	var heal := maxi(int(stats.hp_max() * POTION_HEAL_FRACTION), POTION_HEAL_MIN)
 	stats.hp = mini(stats.hp + heal, stats.hp_max())
-	items[POTION_ID] = potion_count() - 1
+	remove_item(POTION_ID, 1)
 	return true
 
 
@@ -41,5 +64,9 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> Inventory:
 	var inv := Inventory.new()
 	var saved: Dictionary = data.get("items", {})
-	inv.items = {POTION_ID: int(saved.get(POTION_ID, STARTING_POTIONS))}
+	inv.items = {}
+	for key in saved:
+		inv.items[str(key)] = int(saved[key])
+	if not inv.items.has(POTION_ID):
+		inv.items[POTION_ID] = STARTING_POTIONS
 	return inv

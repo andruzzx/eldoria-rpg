@@ -161,3 +161,72 @@ static func arrow_texture() -> ImageTexture:
 	_rect(img, 0, 0, 3, 1, Color("#f2f2f2"))
 	_rect(img, 0, 3, 3, 1, Color("#f2f2f2"))
 	return ImageTexture.create_from_image(img)
+
+
+## Lobo cinzento, 20x14: corpo, cabeça, orelhas, rabo e patas.
+static func wolf_texture() -> ImageTexture:
+	var img := Image.create(20, 14, false, Image.FORMAT_RGBA8)
+	var fur := Color("#8a8f96")
+	var dark := Color("#5a5e66")
+	_rect(img, 1, 9, 3, 2, fur)  # rabo
+	_rect(img, 3, 4, 12, 6, fur)  # corpo
+	_rect(img, 13, 1, 6, 6, fur)  # cabeça
+	_rect(img, 14, 0, 2, 2, dark)  # orelhas
+	_rect(img, 17, 0, 2, 2, dark)
+	_rect(img, 18, 3, 1, 2, Color("#202020"))  # focinho/olho
+	_rect(img, 17, 4, 1, 1, Color("#f2c14e"))
+	_rect(img, 5, 10, 2, 3, dark)  # patas
+	_rect(img, 11, 10, 2, 3, dark)
+	return ImageTexture.create_from_image(img)
+
+
+## Cogumelo venenoso, 14x14: chapéu vermelho com bolinhas e talo claro.
+static func mushroom_texture() -> ImageTexture:
+	var img := Image.create(14, 14, false, Image.FORMAT_RGBA8)
+	_rect(img, 2, 0, 10, 3, Color("#c0392b"))
+	_rect(img, 0, 3, 14, 3, Color("#c0392b"))
+	_rect(img, 4, 1, 2, 2, Color("#f2f2f2"))
+	_rect(img, 9, 2, 2, 2, Color("#f2f2f2"))
+	_rect(img, 5, 6, 4, 7, Color("#f2e6c8"))
+	_rect(img, 5, 8, 1, 1, Color("#202020"))
+	_rect(img, 8, 8, 1, 1, Color("#202020"))
+	_rect(img, 4, 13, 6, 1, Color("#8a7a5a"))
+	return ImageTexture.create_from_image(img)
+
+
+## Rei Lobo, 24x16: lobo maior, escuro, com coroa dourada.
+static func boss_wolf_texture() -> ImageTexture:
+	var img := Image.create(24, 16, false, Image.FORMAT_RGBA8)
+	var fur := Color("#4a4e57")
+	var dark := Color("#2e3138")
+	_rect(img, 1, 10, 4, 2, fur)  # rabo
+	_rect(img, 4, 5, 13, 7, fur)  # corpo
+	_rect(img, 15, 2, 7, 7, fur)  # cabeça
+	_rect(img, 16, 0, 2, 3, dark)  # orelhas
+	_rect(img, 19, 0, 2, 3, dark)
+	_rect(img, 15, 2, 7, 1, Color("#f2c14e"))  # coroa
+	_rect(img, 16, 1, 1, 1, Color("#f2c14e"))
+	_rect(img, 19, 1, 1, 1, Color("#f2c14e"))
+	_rect(img, 21, 4, 1, 2, Color("#202020"))
+	_rect(img, 20, 5, 1, 1, Color("#f2c14e"))
+	_rect(img, 6, 12, 2, 3, dark)  # patas
+	_rect(img, 13, 12, 2, 3, dark)
+	return ImageTexture.create_from_image(img)
+
+
+## Comerciante de túnica roxa e chapéu, 16x24.
+static func merchant_texture() -> ImageTexture:
+	var img := Image.create(16, 24, false, Image.FORMAT_RGBA8)
+	_rect(img, 4, 0, 8, 3, Color("#6b4a8a"))
+	_rect(img, 3, 3, 10, 1, Color("#6b4a8a"))
+	_rect(img, 6, 4, 4, 4, Color("#e8b88a"))
+	_rect(img, 6, 5, 1, 1, Color("#202020"))
+	_rect(img, 9, 5, 1, 1, Color("#202020"))
+	_rect(img, 6, 8, 4, 2, Color("#d8d8d8"))  # barba
+	_rect(img, 5, 8, 6, 8, Color("#6b4a8a"))
+	_rect(img, 4, 8, 1, 6, Color("#6b4a8a"))
+	_rect(img, 11, 8, 1, 6, Color("#6b4a8a"))
+	_rect(img, 5, 15, 6, 1, Color("#f2c14e"))  # cinto dourado
+	_rect(img, 6, 16, 2, 7, Color("#3a2f28"))
+	_rect(img, 8, 16, 2, 7, Color("#3a2f28"))
+	return ImageTexture.create_from_image(img)

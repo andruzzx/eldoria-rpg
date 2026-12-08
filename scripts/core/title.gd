@@ -87,7 +87,7 @@ func _ready() -> void:
 	box.add_child(_continue_button)
 
 	var hint := Label.new()
-	hint.text = "A/D mover • Espaço pular • J atacar • K habilidade • Q poção • C atributos"
+	hint.text = "A/D mover • Espaço pular • J atacar • K habilidade • Q poção • C atributos • H progressão • L missões"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color("#b3a794"))
@@ -118,8 +118,10 @@ func _on_new_game() -> void:
 	stats.apply_class(_selected_class, DataLoader.classes())
 	Game.session_stats = stats
 	Game.session_inventory = Inventory.new()
+	Game.session_equipment = Equipment.new()
+	Game.session_quests = Quests.new()
 	Game.reset_run()
-	SaveManager.save_game(stats, Game.session_inventory)
+	SaveManager.save_game(stats, Game.session_inventory, Game.session_equipment, Game.session_quests)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -129,5 +131,7 @@ func _on_continue() -> void:
 		return
 	Game.session_stats = stats
 	Game.session_inventory = SaveManager.load_inventory()
+	Game.session_equipment = SaveManager.load_equipment()
+	Game.session_quests = SaveManager.load_quests()
 	Game.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

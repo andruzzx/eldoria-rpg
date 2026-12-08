@@ -64,11 +64,13 @@ func setup(p_stats: PlayerStats, p_inventory: Inventory) -> void:
 
 
 func skill_id() -> String:
+	if stats.active_skill_id != "":
+		return stats.active_skill_id
 	return Combat.skill_for_class(stats.class_id)
 
 
 func skill_data() -> Dictionary:
-	var skills: Dictionary = DataLoader.skills().get("skills", {})
+	var skills: Dictionary = DataLoader.skill_tree().get("skills", {})
 	return skills.get(skill_id(), {})
 
 
@@ -85,6 +87,14 @@ func can_use_skill() -> bool:
 
 func _physics_process(delta: float) -> void:
 	var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+	# Painel aberto (loja, missões, progressão): o herói fica parado.
+	if Game.ui_open:
+		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+		if not is_on_floor():
+			velocity.y += gravity * delta
+		move_and_slide()
+		_update_animation()
+		return
 	if not is_on_floor():
 		velocity.y += gravity * delta
 		coyote_timer -= delta
@@ -183,9 +193,9 @@ func use_skill() -> bool:
 	var damage := Combat.skill_damage(stats, skill)
 	var kind := str(skill.get("tipo", "corpo_a_corpo"))
 	match kind:
-		"projetil":
-			_spawn_projectile(damage, "bola_de_fogo" if skill_id() == "bola_de_fogo" else "flecha")
-		"projetil_duplo":
+		"projetil", "ativa_projetil":
+			_spawn_projectile(damage, "bola_de_fogo" if str(skill.get("classe", "")) == "mago" else "flecha")
+		"projetil_duplo", "ativa_projetil_duplo":
 			_spawn_projectile(damage, "flecha", Vector2(0, -8))
 			_spawn_projectile(damage, "flecha", Vector2(0, 8))
 		_:

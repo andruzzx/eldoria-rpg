@@ -100,8 +100,8 @@ func _process(_delta: float) -> bool:
 				_check("caiu no buraco e voltou ao spawn",
 					_player.position.distance_to(_player.spawn_point) < 5.0,
 					"pos=%s" % _player.position)
-				# Teleporta para a bandeira do fim.
-				_player.position = Vector2(2460, 600)
+				# Teleporta para a bandeira do fim (agora em 2400).
+				_player.position = Vector2(2380, 600)
 				_player.velocity = Vector2.ZERO
 				_phase = 5
 		5:

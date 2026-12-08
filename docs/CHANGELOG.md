@@ -1,5 +1,126 @@
 # Changelog — RPG 2D Fantasy (Eldoria)
 
+## Etapa 3 — Progressão, equipamentos, economia, missões e Floresta Antiga (2026-12-07)
+
+Progressão com pontos, árvore de habilidades, equipamentos com raridades,
+loja e crafting, 3 missões com diário, e uma nova região com mini-chefe.
+Enviado ao GitHub `andruzzx/eldoria-rpg` (branch main).
+
+### Criado
+
+- **Progressão** (`PlayerStats` + `data/skill_tree.json`): ao subir de nível
+  o herói ganha 5 pontos de atributo e 1 ponto de habilidade. Tela de
+  progressão (tecla H) para distribuir FOR/AGI/VIT/INT/DES/SOR e desbloquear
+  habilidades. Árvore com 3 habilidades por classe (a inicial + 1 ativa +
+  1 passiva), com pré-requisito de nível e custo em pontos: Espadachim
+  "Golpe Firme" (2.5x ataque, nv 3) e "Postura Defensiva" (+15% de vida, nv
+  2); Mago "Raio de Gelo" (2.5x poder mágico, nv 3) e "Mente Arcana" (+20%
+  de mana, nv 2); Arqueiro "Tiro Certeiro" (3x ataque, nv 3) e "Mira
+  Aguçada" (+10 de crítico, nv 2); Gatuno "Passo Sombrio" (3x ataque com
+  +30 de crítico, nv 3) e "Agilidade Felina" (+2 AGI, nv 2). A habilidade
+  desbloqueada vira a ativa do K; passivas entram no cálculo de vida/mana/
+  crítico. Bônus de equipamento e passivas somam em `effective_attr()`.
+- **Equipamentos** (`scripts/systems/equipment.gd` + `data/items.json`):
+  armas, armaduras e acessórios com raridades Comum, Incomum, Raro, Épico e
+  Lendário, cada um com bônus de atributos. Equipar/desequipar no painel de
+  progressão; o item equipado sai do inventário e volta ao desequipar.
+  Ex.: Espada de Ferro (+4 FOR, Comum), Espada do Guarda (+8 FOR, Raro),
+  Adaga Sombria (+6 AGI, Épico), Túnica de Couro (+2 VIT), Amuleto da
+  Floresta (+2 SOR, Lendário).
+- **Drops** (`scripts/systems/loot.gd` + `data/monsters.json`): monstros com
+  vida, dano, XP, ouro e tabela de drops por chance (sementeada nos testes).
+  Slime Verde deixa Gosma de Slime (60%) e, raramente, Espada de Ferro
+  (2%); Lobo Cinzento deixa Presa de Lobo e Cogumelo Brilhante; o chefe
+  deixa Amuleto da Floresta (100%). O drop aparece como aviso na tela e
+  entra no inventário; drops de missão atualizam o diário.
+- **Economia** (`scripts/systems/shop.gd`, `crafting.gd`, `merchant.gd`):
+  Comerciante Fenn na vila (perto da casa, em 720,656) — fale com E para
+  abrir a loja com abas Comprar / Vender / Criar. Preços em `data/items.json`
+  (campo `loja`), venda devolve metade do preço. Crafting em
+  `data/recipes.json`: Espada de Ferro (3 Presas de Lobo), Poção de Vida x2
+  (2 Gosmas + 1 Cogumelo Brilhante) e Amuleto da Floresta (2 Presas + 1
+  Cogumelo). Materiais são consumidos; o resultado entra no inventário.
+- **Missões** (`scripts/systems/quests.gd` + `data/quests.json` + diário com
+  L): 3 missões — "Caça aos Slimes" (derrotar 3 slimes, 50 XP + 20 ouro),
+  "Gosmas para Fenn" (coletar 3 Gosmas de Slime, 40 XP + 15 ouro + 1 poção)
+  e "O Rei da Floresta" (derrotar o Rei Lobo, 200 XP + 100 ouro + Amuleto da
+  Floresta). Estados disponível → ativa → pronta → concluída; o diário
+  mostra ativas, disponíveis e concluídas, com botão de aceitar e de concluir
+  quando pronta. Matar, coletar e derrotar o chefe atualizam o progresso
+  automaticamente.
+- **Mundo — Floresta Antiga** (`scenes/forest.tscn`): nova região conectada à
+  vila por portais (`scripts/systems/portal.gd`): na vila, um portal azul em
+  (2500,656) leva à floresta (surge em 120,656); na floresta, um portal em
+  (60,656) volta à vila (surge em 2400,656). A floresta tem céu escuro, 5
+  árvores, 5 plataformas, 6 moedas, 3 Lobos Cinzentos, 2 Cogumelos
+  Venenosos e o mini-chefe **Rei Lobo** (vida 300, escala 1.6, coroa dourada)
+  no fim. A bandeira de fim da vila mudou de 2480 para 2400 para não
+  sobrepor o portal.
+- **Monstros novos** (`data/monsters.json` + `wolf.gd`, `mushroom.gd`,
+  `boss_wolf.gd`): Lobo Cinzento (vida 40, dano 8, patrulha 100), Cogumelo
+  Venenoso (vida 30, dano 6, dá 15 XP) e Rei Lobo (vida 300, dano 15, dá
+  150 XP + 80 ouro). Todos usam `Enemy.setup_from_data()` com os dados do
+  JSON. Sprites procedurais novos no SpriteFactory (lobo, cogumelo, chefe
+  com coroa, comerciante de manto roxo).
+- **Interface nova**: painel de progressão (H), painel da loja (abre com E
+  no comerciante) e diário de missões (L), todos montados em código como
+  painéis do HUD; abrir um fecha os outros; enquanto abertos, o jogador
+  não se move nem ataca (`Game.ui_open`). Aviso temporário na tela para
+  drops e missões prontas. Ajuda de controles atualizada (H e L).
+- **Salvamento ampliado**: `savegame.json` agora guarda também equipamentos,
+  missões (estados e progresso), habilidades desbloqueadas/ativa e o
+  inventário genérico; saves antigos carregam com valores padrão. Tela de
+  título zera equipamentos e missões no Novo Jogo e carrega tudo no
+  Continuar.
+- **Testes** (`scripts/core/test_stage3.gd`): 85 verificações de progressão,
+  equipamentos, economia, missões, drops, floresta/chefe, save/load com os
+  novos dados e painéis.
+
+### Testado de verdade
+
+- Importação com `godot --headless --path . --import`: saída limpa, exit 0.
+- `test_foundation.gd`: **34/34 PASS** (sem regressão).
+- `test_scene.gd`: **12/12 PASS** (sem regressão).
+- `test_combat.gd`: **41/41 PASS** (sem regressão).
+- `test_stage3.gd`: **85/85 PASS** — subida para nv 2 (5 pontos de atributo,
+  1 de habilidade), FOR 8→9 com ataque 20, Golpe Firme bloqueado no nv 2 e
+  liberado no nv 3 com 52 de dano, Postura Defensiva com vida máx 155,
+  Espada de Ferro equipada com ataque 29 e desequipada com volta para 21,
+  Túnica de Couro com vida máx 184, compra (120 ouro) e venda (60 ouro),
+  crafting de Poção de Vida x2 consumindo os materiais, missão dos slimes
+  (3 mortes, 50 XP + 20 ouro), missão das gosmas (coleta, +1 poção),
+  missão do Rei Lobo pronta ao derrotar o chefe, drops determinísticos
+  (chance 1.0/0.0), floresta com chefe, 3 lobos, 2 cogumelos e portais nos
+  dois sentidos, save/load preservando nível, habilidades, espada equipada,
+  missões e poções, loja abrindo e fechando. Exit 0.
+- Tela de título com 180 quadros (`--headless -s` com cena carregada):
+  saída limpa, sem erros.
+
+### Corrigido durante a etapa
+
+- **Bandeira da vila**: o teste de cena falhava porque a bandeira mudou de
+  2480 para 2400 (para abrir espaço para o portal); o teste teleportava o
+  jogador para a posição antiga. Corrigido o teleporte para 2380.
+- **Teste de combate flaky**: o drop de poção de 25% ao matar o slime
+  tornava a contagem de poções do save/load aleatória. O teste agora guarda
+  a contagem real após usar a poção e compara com ela.
+- **Armadilha do harness headless**: um teste `-s` que referencia uma
+  classe global (`Portal`) estaticamente faz o Godot compilar esse script
+  no arranque, antes de registrar o autoload `Game`, e o script fica
+  quebrado no resto da execução ("Identifier not found: Game"). O teste da
+  Etapa 3 acessa `target_scene`/`spawn_position` por `get()` dinâmico, como
+  os outros testes fazem. **No jogo isso não acontece**: quando a cena
+  carrega, o autoload já existe. Documentado em `docs/ARCHITECTURE.md`.
+
+### Não feito nesta etapa (vai para a Etapa 4)
+
+- Evoluções de classe (Cavaleiro/Templário, Mago Arcano, Caçador, Assassino).
+- Mais regiões (Minas, Caverna, Cidade Principal), dungeons e chefes.
+- Aprimoramento de equipamentos e mais receitas/itens.
+- Pixel art final (sprites continuam placeholders gerados por código; a
+  Etapa 3 só adicionou lobo, cogumelo, chefe e comerciante procedurais).
+- Exportação para Android/PC.
+
 ## Etapa 2 — Combate, classes e interface (2026-12-07)
 
 Combate em tempo real, escolha de classe na tela de título e HUD de RPG.

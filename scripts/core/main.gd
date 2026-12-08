@@ -1,12 +1,15 @@
 extends Node2D
-## Cena principal (Etapa 2): monta o HUD de RPG (vida, mana, XP, nível,
-## habilidade com recarga, poções, atributos) e liga os sistemas pelos
-## sinais do Game. O cenário em si está na cena main.tscn.
+## Cena principal (Etapa 3): monta o HUD de RPG (vida, mana, XP, nível,
+## habilidade com recarga, poções, atributos) e os painéis de progressão,
+## loja e missões; liga os sistemas pelos sinais do Game. O cenário em si
+## está na cena main.tscn (vila) ou forest.tscn (Floresta Antiga).
 ## O personagem vem da tela de título (Game.session_stats) ou do save;
 ## sem nenhum dos dois, cria um Espadachim padrão.
 
 var stats: PlayerStats
 var inventory: Inventory
+var equipment: Equipment
+var quests: Quests
 
 @onready var player: Player = $Player
 @onready var coins_label: Label = $HUD/CoinsLabel
@@ -22,27 +25,59 @@ var _attrs_panel: PanelContainer
 var _attrs_label: Label
 var _death_label: Label
 var _death_timer := 0.0
+var _notice_label: Label
+var _notice_timer := 0.0
+var _prog_ui: ProgressionUI
+var _shop_ui: ShopUI
+var _quest_ui: QuestUI
 
 
 func _ready() -> void:
 	if Game.session_stats != null:
 		stats = Game.session_stats
 		inventory = Game.session_inventory if Game.session_inventory != null else Inventory.new()
+		equipment = Game.session_equipment if Game.session_equipment != null else Equipment.new()
+		quests = Game.session_quests if Game.session_quests != null else Quests.new()
 	else:
 		stats = SaveManager.load_game()
 		if stats == null:
 			stats = PlayerStats.new()
 		inventory = SaveManager.load_inventory()
+		equipment = SaveManager.load_equipment()
+		quests = SaveManager.load_quests()
+	_apply_bonuses()
+	# Troca de região por portal: surge no ponto de destino.
+	if Game.next_spawn != Vector2.ZERO:
+		player.position = Game.next_spawn
+		player.spawn_point = Game.next_spawn
+		Game.next_spawn = Vector2.ZERO
 	player.setup(stats, inventory)
 	_build_hud()
+	_build_panels()
 	_update_hud()
 	Game.coin_collected.connect(_on_coin_collected)
 	Game.goal_reached.connect(_on_goal_reached)
 	Game.enemy_defeated.connect(_on_enemy_defeated)
+	Game.enemy_killed.connect(_on_enemy_killed)
+	Game.item_dropped.connect(_on_item_dropped)
+	Game.boss_defeated.connect(_on_boss_defeated)
 	Game.damage_dealt.connect(_on_damage_dealt)
 	Game.player_died.connect(_on_player_died)
 	Game.stats_changed.connect(_update_hud)
 	Game.potion_used.connect(_on_potion_used)
+	Game.shop_requested.connect(_on_shop_requested)
+
+
+## Aplica os bônus de equipamento e recalcula as passivas.
+func _apply_bonuses() -> void:
+	stats.equipment_bonus = equipment.bonus(DataLoader.items())
+	stats.recalc_passives(DataLoader.skill_tree())
+	stats.hp = mini(stats.hp, stats.hp_max())
+	stats.mp = mini(stats.mp, stats.mp_max())
+
+
+func _save() -> void:
+	SaveManager.save_game(stats, inventory, equipment, quests)
 
 
 func _build_hud() -> void:
@@ -65,7 +100,33 @@ func _build_hud() -> void:
 	_death_label = _make_label(hud, "DeathLabel", Vector2(440, 320), "Você morreu! Renascendo...")
 	_death_label.add_theme_font_size_override("font_size", 26)
 	_death_label.visible = false
+	_notice_label = _make_label(hud, "NoticeLabel", Vector2(390, 280), "")
+	_notice_label.add_theme_font_size_override("font_size", 20)
+	_notice_label.visible = false
 	(coins_label as Label).position = Vector2(16, 12)
+	($HUD/HelpLabel as Label).text = "A/D mover • Espaço pular • E falar • J atacar • K habilidade • Q poção • C atributos • H progressão • L missões"
+
+
+func _build_panels() -> void:
+	var hud: CanvasLayer = $HUD
+	_prog_ui = ProgressionUI.new()
+	_prog_ui.name = "ProgressionPanel"
+	hud.add_child(_prog_ui)
+	_prog_ui.setup(stats, equipment, inventory, DataLoader.items(), DataLoader.skill_tree())
+	_prog_ui.changed.connect(_on_panel_changed)
+	_shop_ui = ShopUI.new()
+	_shop_ui.name = "ShopPanel"
+	hud.add_child(_shop_ui)
+	_shop_ui.setup(stats, inventory, DataLoader.items(), DataLoader.recipes())
+	_shop_ui.changed.connect(_on_panel_changed)
+	_shop_ui.closed.connect(_on_panel_closed)
+	_quest_ui = QuestUI.new()
+	_quest_ui.name = "QuestPanel"
+	hud.add_child(_quest_ui)
+	_quest_ui.setup(quests, DataLoader.quests(), inventory)
+	_quest_ui.changed.connect(_on_panel_changed)
+	_quest_ui.closed.connect(_on_panel_closed)
+	_quest_ui.complete_requested.connect(_on_quest_complete_requested)
 
 
 func _make_bar(hud: CanvasLayer, bar_name: String, pos: Vector2, size: Vector2, color: Color) -> ProgressBar:
@@ -105,10 +166,27 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("toggle_stats"):
 		_attrs_panel.visible = not _attrs_panel.visible
 		_update_hud()
+	if Input.is_action_just_pressed("toggle_progression"):
+		var prog_was_visible := _prog_ui.visible
+		_close_panels()
+		_prog_ui.visible = not prog_was_visible
+		if _prog_ui.visible:
+			_prog_ui.refresh()
+	if Input.is_action_just_pressed("toggle_quests"):
+		var quest_was_visible := _quest_ui.visible
+		_close_panels()
+		_quest_ui.visible = not quest_was_visible
+		if _quest_ui.visible:
+			_quest_ui.refresh()
+	Game.ui_open = _shop_ui.visible or _prog_ui.visible or _quest_ui.visible
 	if _death_timer > 0.0:
 		_death_timer -= delta
 		if _death_timer <= 0.0:
 			_death_label.visible = false
+	if _notice_timer > 0.0:
+		_notice_timer -= delta
+		if _notice_timer <= 0.0:
+			_notice_label.visible = false
 	# Recarga da habilidade na HUD (atualiza 1x por quadro, barato).
 	var skill := player.skill_data()
 	var cd := player.skill_cooldown_remaining()
@@ -118,6 +196,18 @@ func _process(delta: float) -> void:
 		_skill_label.text = "%s: %.1fs" % [skill.get("nome", "Habilidade"), cd]
 	else:
 		_skill_label.text = "%s [K] pronta (%d MP)" % [skill.get("nome", "Habilidade"), int(skill.get("custo_mp", 0))]
+
+
+func _close_panels() -> void:
+	_prog_ui.visible = false
+	_shop_ui.visible = false
+	_quest_ui.visible = false
+
+
+func _show_notice(text: String) -> void:
+	_notice_label.text = text
+	_notice_label.visible = true
+	_notice_timer = 2.5
 
 
 func _update_hud() -> void:
@@ -131,10 +221,20 @@ func _update_hud() -> void:
 	_potion_label.text = "Poções: %d [Q]" % inventory.potion_count()
 	_attrs_label.text = "Atributos de %s (%s)\nFOR %d • AGI %d • VIT %d\nINT %d • DES %d • SOR %d\nOuro: %d • Pontos: %d" % [
 		stats.char_name, stats.class_id,
-		int(stats.attributes["FOR"]), int(stats.attributes["AGI"]), int(stats.attributes["VIT"]),
-		int(stats.attributes["INT"]), int(stats.attributes["DES"]), int(stats.attributes["SOR"]),
+		stats.effective_attr("FOR"), stats.effective_attr("AGI"), stats.effective_attr("VIT"),
+		stats.effective_attr("INT"), stats.effective_attr("DES"), stats.effective_attr("SOR"),
 		stats.gold, stats.stat_points,
 	]
+
+
+func _on_panel_changed() -> void:
+	_apply_bonuses()
+	_save()
+	_update_hud()
+
+
+func _on_panel_closed() -> void:
+	Game.ui_open = false
 
 
 func _on_coin_collected(count: int) -> void:
@@ -144,7 +244,7 @@ func _on_coin_collected(count: int) -> void:
 func _on_goal_reached() -> void:
 	goal_label.text = "Parabéns! Fim da demonstração."
 	goal_label.visible = true
-	SaveManager.save_game(stats, inventory)
+	_save()
 
 
 func _on_enemy_defeated(xp: int, gold: int) -> void:
@@ -161,6 +261,44 @@ func _on_enemy_defeated(xp: int, gold: int) -> void:
 	Game.stats_changed.emit()
 
 
+func _on_enemy_killed(monster_id: String) -> void:
+	quests.on_enemy_killed(monster_id, DataLoader.quests())
+	_check_quest_ready()
+	_save()
+
+
+func _on_item_dropped(item_id: String) -> void:
+	inventory.add_item(item_id, 1)
+	quests.refresh_collect(DataLoader.quests(), inventory)
+	_check_quest_ready()
+	var item_name := str(DataLoader.items().get("itens", {}).get(item_id, {}).get("nome", item_id))
+	_show_notice("Ganhou: %s" % item_name)
+	Game.stats_changed.emit()
+
+
+func _on_boss_defeated(boss_id: String) -> void:
+	quests.on_boss_defeated(boss_id, DataLoader.quests())
+	_check_quest_ready()
+	_show_notice("Chefe derrotado! A floresta está em paz.")
+	_save()
+
+
+func _check_quest_ready() -> void:
+	var missoes: Dictionary = DataLoader.quests().get("missoes", {})
+	for quest_id in missoes:
+		if quests.status(quest_id) == Quests.STATUS_READY:
+			_show_notice("Missão pronta: %s (aperte L)" % missoes[quest_id].get("nome", quest_id))
+
+
+func _on_quest_complete_requested(quest_id: String) -> void:
+	if quests.complete(quest_id, DataLoader.quests(), stats, inventory):
+		Game.quest_completed.emit(quest_id)
+		_show_notice("Missão concluída! Recompensa recebida.")
+		_quest_ui.refresh()
+		_save()
+		_update_hud()
+
+
 func _on_damage_dealt(world_pos: Vector2, amount: int, is_crit: bool) -> void:
 	var number := DamageNumber.new()
 	number.name = "DamageNumber"
@@ -172,8 +310,15 @@ func _on_damage_dealt(world_pos: Vector2, amount: int, is_crit: bool) -> void:
 func _on_player_died() -> void:
 	_death_label.visible = true
 	_death_timer = 2.0
-	SaveManager.save_game(stats, inventory)
+	_save()
 
 
 func _on_potion_used(count: int) -> void:
 	_potion_label.text = "Poções: %d [Q]" % count
+
+
+func _on_shop_requested() -> void:
+	_close_panels()
+	_shop_ui.refresh()
+	_shop_ui.visible = true
+	Game.ui_open = true

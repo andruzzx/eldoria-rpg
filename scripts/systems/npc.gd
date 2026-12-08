@@ -7,7 +7,9 @@ extends Node2D
 @export var dialogue: Array[String] = [
 	"Bem-vindo a Aldoria, viajante!",
 	"A floresta ao leste está cheia de slimes. Cuidado!",
-	"Fale comigo de novo se precisar de ajuda.",
+	"O comerciante Fenn vende armas e poções perto da casa.",
+	"Preciso de ajuda com os slimes da plantação. Aperte L para ver as missões!",
+	"Um lobo gigante tomou a clareira da Floresta Antiga. Só os fortes voltam de lá.",
 ]
 
 var _player_near := false
@@ -24,6 +26,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if Game.ui_open:
+		return
 	if _player_near and Input.is_action_just_pressed("interact"):
 		_line = (_line + 1) % dialogue.size()
 		label.text = "%s: %s" % [npc_name, dialogue[_line]]

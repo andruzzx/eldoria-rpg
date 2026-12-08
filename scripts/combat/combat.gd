@@ -29,17 +29,18 @@ static func skill_for_class(class_id: String) -> String:
 
 
 ## Dano da habilidade a partir do tipo e dos atributos do personagem.
-## "corpo_a_corpo": poder de ataque x multiplicador.
-## "projetil" e "projetil_duplo": poder mágico (mago) ou poder de ataque
-## (arqueiro) x multiplicador. O projétil duplo dispara 2 vezes esse dano.
+## Tipos da Etapa 2 ("projetil", "projetil_duplo", "corpo_a_corpo") e da
+## Etapa 3 ("ativa_projetil", "ativa_projetil_duplo", "ativa_corpo_a_corpo").
+## "projetil": poder mágico (mago) ou poder de ataque (arqueiro) x mult.
+## O projétil duplo dispara 2 vezes esse dano.
 static func skill_damage(stats: PlayerStats, skill: Dictionary) -> int:
 	var mult := float(skill.get("multiplicador", 1.0))
 	match str(skill.get("tipo", "corpo_a_corpo")):
-		"projetil":
+		"projetil", "ativa_projetil":
 			if str(skill.get("classe", "")) == "mago":
 				return int(magic_power(stats) * mult)
 			return int(stats.attack_power() * mult)
-		"projetil_duplo":
+		"projetil_duplo", "ativa_projetil_duplo":
 			return int(stats.attack_power() * mult)
 		_:
 			return int(stats.attack_power() * mult)

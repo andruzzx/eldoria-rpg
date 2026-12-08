@@ -17,6 +17,7 @@ var _failures := 0
 var _started := false
 var _test_slime: CharacterBody2D
 var _contact_slime: CharacterBody2D
+var _potions_after_use := 2
 var _expected_damage := 0
 
 
@@ -135,6 +136,7 @@ func _process(_delta: float) -> bool:
 			if _frame >= 63:
 				var potions_before := _inventory.potion_count()
 				var used: bool = _player.use_potion()
+				_potions_after_use = potions_before - 1
 				_check("poção foi usada", used)
 				_check("poção curou até a vida cheia",
 					_stats.hp == _stats.hp_max(), "hp=%d" % _stats.hp)
@@ -209,8 +211,8 @@ func _process(_delta: float) -> bool:
 					_check("save/load preserva XP 10", loaded.xp == 10, "xp=%d" % loaded.xp)
 					_check("save/load preserva ouro 3", loaded.gold == 3, "ouro=%d" % loaded.gold)
 				var inv := SaveManager.load_inventory()
-				_check("save/load preserva 2 poções",
-					inv.potion_count() == 2, "poções=%d" % inv.potion_count())
+				_check("save/load preserva %d pocoes" % _potions_after_use,
+					inv.potion_count() == _potions_after_use, "poções=%d" % inv.potion_count())
 				SaveManager.delete_save()
 				_phase = 13
 		13:
