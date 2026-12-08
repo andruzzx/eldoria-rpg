@@ -283,6 +283,30 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
 text = "→ Floresta Antiga (entre)"
 
+[node name="PortalMines" type="Area2D" parent="."]
+position = Vector2(1650, 656)
+script = ExtResource("7")
+target_scene = "res://scenes/mines.tscn"
+spawn_position = Vector2(120, 656)
+portal_name = "Minas Abandonadas"
+
+[node name="Arch" type="ColorRect" parent="PortalMines"]
+position = Vector2(-18, -100)
+size = Vector2(36, 100)
+color = Color(0.45, 0.38, 0.3, 0.7)
+
+[node name="Collision" type="CollisionShape2D" parent="PortalMines"]
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="Label" type="Label" parent="PortalMines"]
+position = Vector2(-70, -130)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "→ Minas Abandonadas (entre)"
+
 [node name="Coin1" parent="." instance=ExtResource("3")]
 position = Vector2(250, 630)
 

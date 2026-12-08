@@ -120,8 +120,10 @@ func _on_new_game() -> void:
 	Game.session_inventory = Inventory.new()
 	Game.session_equipment = Equipment.new()
 	Game.session_quests = Quests.new()
+	Game.session_achievements = Achievements.new()
+	Game.session_enhancement = Enhancement.new()
 	Game.reset_run()
-	SaveManager.save_game(stats, Game.session_inventory, Game.session_equipment, Game.session_quests)
+	SaveManager.save_game(stats, Game.session_inventory, Game.session_equipment, Game.session_quests, Game.session_achievements, Game.session_enhancement)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -133,5 +135,7 @@ func _on_continue() -> void:
 	Game.session_inventory = SaveManager.load_inventory()
 	Game.session_equipment = SaveManager.load_equipment()
 	Game.session_quests = SaveManager.load_quests()
+	Game.session_achievements = SaveManager.load_achievements()
+	Game.session_enhancement = SaveManager.load_enhancement()
 	Game.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

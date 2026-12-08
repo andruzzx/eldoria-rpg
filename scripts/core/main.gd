@@ -10,6 +10,9 @@ var stats: PlayerStats
 var inventory: Inventory
 var equipment: Equipment
 var quests: Quests
+var achievements: Achievements
+var enhancement: Enhancement
+var audio: AudioManager
 
 @onready var player: Player = $Player
 @onready var coins_label: Label = $HUD/CoinsLabel
@@ -38,6 +41,8 @@ func _ready() -> void:
 		inventory = Game.session_inventory if Game.session_inventory != null else Inventory.new()
 		equipment = Game.session_equipment if Game.session_equipment != null else Equipment.new()
 		quests = Game.session_quests if Game.session_quests != null else Quests.new()
+		achievements = Game.session_achievements if Game.session_achievements != null else Achievements.new()
+		enhancement = Game.session_enhancement if Game.session_enhancement != null else Enhancement.new()
 	else:
 		stats = SaveManager.load_game()
 		if stats == null:
@@ -45,7 +50,17 @@ func _ready() -> void:
 		inventory = SaveManager.load_inventory()
 		equipment = SaveManager.load_equipment()
 		quests = SaveManager.load_quests()
+		achievements = SaveManager.load_achievements()
+		enhancement = SaveManager.load_enhancement()
+	Game.session_achievements = achievements
+	Game.session_enhancement = enhancement
 	_apply_bonuses()
+	# Áudio e conquistas (Etapa 5): música da região e aviso de conquista.
+	audio = SaveManager.load_audio()
+	audio.name = "AudioManager"
+	add_child(audio)
+	audio.set_music("vila" if scene_file_path.ends_with("main.tscn") else "floresta")
+	achievements.unlocked.connect(_on_achievement_unlocked)
 	# Troca de região por portal: surge no ponto de destino.
 	if Game.next_spawn != Vector2.ZERO:
 		player.position = Game.next_spawn
@@ -71,13 +86,17 @@ func _ready() -> void:
 ## Aplica os bônus de equipamento e recalcula as passivas.
 func _apply_bonuses() -> void:
 	stats.equipment_bonus = equipment.bonus(DataLoader.items())
+	# Bônus extra do aprimoramento (Etapa 5) soma ao bônus de equipamento.
+	var extra: Dictionary = enhancement.bonus_for_equipment(equipment, DataLoader.items())
+	for attr in extra:
+		stats.equipment_bonus[attr] = int(stats.equipment_bonus.get(attr, 0)) + int(extra[attr])
 	stats.recalc_passives(DataLoader.skill_tree())
 	stats.hp = mini(stats.hp, stats.hp_max())
 	stats.mp = mini(stats.mp, stats.mp_max())
 
 
 func _save() -> void:
-	SaveManager.save_game(stats, inventory, equipment, quests)
+	SaveManager.save_game(stats, inventory, equipment, quests, achievements, enhancement, audio)
 
 
 func _build_hud() -> void:
@@ -104,7 +123,13 @@ func _build_hud() -> void:
 	_notice_label.add_theme_font_size_override("font_size", 20)
 	_notice_label.visible = false
 	(coins_label as Label).position = Vector2(16, 12)
-	($HUD/HelpLabel as Label).text = "A/D mover • Espaço pular • E falar • J atacar • K habilidade • Q poção • C atributos • H progressão • L missões"
+	if DisplayServer.is_touchscreen_available():
+		($HUD/HelpLabel as Label).text = "Botões na tela: ◀ ▶ mover • PULAR • ATK atacar • HAB habilidade • POÇÃO • FALAR"
+	else:
+		($HUD/HelpLabel as Label).text = "A/D mover • Espaço pular • E falar • J atacar • K habilidade • Q poção • C atributos • H progressão • L missões"
+	var touch := TouchControls.new()
+	touch.name = "TouchControls"
+	hud.add_child(touch)
 
 
 func _build_panels() -> void:
@@ -229,6 +254,7 @@ func _update_hud() -> void:
 
 func _on_panel_changed() -> void:
 	_apply_bonuses()
+	achievements.on_gold_changed(stats.gold)
 	_save()
 	_update_hud()
 
@@ -239,6 +265,8 @@ func _on_panel_closed() -> void:
 
 func _on_coin_collected(count: int) -> void:
 	coins_label.text = "Moedas: %d" % count
+	audio.play_sfx("moeda")
+	achievements.on_coin_collected(count)
 
 
 func _on_goal_reached() -> void:
@@ -251,11 +279,15 @@ func _on_enemy_defeated(xp: int, gold: int) -> void:
 	var old_level := stats.level
 	stats.gain_xp(xp)
 	stats.gold += gold
+	audio.play_sfx("morte_monstro")
+	achievements.on_gold_changed(stats.gold)
 	# 25% de chance de o monstro deixar uma poção de vida.
 	if randf() < 0.25:
 		inventory.add_potion()
 		_potion_label.text = "Poções: %d [Q]" % inventory.potion_count()
 	if stats.level > old_level:
+		audio.play_sfx("subiu_nivel")
+		achievements.on_level_changed(stats.level)
 		goal_label.text = "Subiu para o nível %d!" % stats.level
 		goal_label.visible = true
 	Game.stats_changed.emit()
@@ -263,6 +295,7 @@ func _on_enemy_defeated(xp: int, gold: int) -> void:
 
 func _on_enemy_killed(monster_id: String) -> void:
 	quests.on_enemy_killed(monster_id, DataLoader.quests())
+	achievements.on_enemy_killed(monster_id)
 	_check_quest_ready()
 	_save()
 
@@ -278,6 +311,7 @@ func _on_item_dropped(item_id: String) -> void:
 
 func _on_boss_defeated(boss_id: String) -> void:
 	quests.on_boss_defeated(boss_id, DataLoader.quests())
+	achievements.on_boss_defeated(boss_id)
 	_check_quest_ready()
 	_show_notice("Chefe derrotado! A floresta está em paz.")
 	_save()
@@ -293,10 +327,34 @@ func _check_quest_ready() -> void:
 func _on_quest_complete_requested(quest_id: String) -> void:
 	if quests.complete(quest_id, DataLoader.quests(), stats, inventory):
 		Game.quest_completed.emit(quest_id)
+		achievements.on_quest_completed(_done_quest_count())
 		_show_notice("Missão concluída! Recompensa recebida.")
 		_quest_ui.refresh()
 		_save()
 		_update_hud()
+
+
+## Quantas missões já estão concluídas (para a conquista Herói de Aldoria).
+func _done_quest_count() -> int:
+	var count := 0
+	var missoes: Dictionary = DataLoader.quests().get("missoes", {})
+	for id in missoes:
+		if quests.status(id) == Quests.STATUS_DONE:
+			count += 1
+	return count
+
+
+## Conquista desbloqueada (Etapa 5): aviso na tela e recompensa em XP/ouro.
+func _on_achievement_unlocked(achievement_id: String) -> void:
+	var data: Dictionary = Achievements.load_data().get("conquistas", {}).get(achievement_id, {})
+	var reward: Dictionary = achievements.reward_for(achievement_id)
+	if int(reward.get("xp", 0)) > 0:
+		stats.gain_xp(int(reward.get("xp", 0)))
+	if int(reward.get("ouro", 0)) > 0:
+		stats.gold += int(reward.get("ouro", 0))
+	_show_notice("Conquista: %s" % str(data.get("nome", achievement_id)))
+	_save()
+	_update_hud()
 
 
 func _on_damage_dealt(world_pos: Vector2, amount: int, is_crit: bool) -> void:
@@ -305,11 +363,13 @@ func _on_damage_dealt(world_pos: Vector2, amount: int, is_crit: bool) -> void:
 	number.setup(amount, is_crit)
 	number.position = world_pos
 	add_child(number)
+	audio.play_sfx("ataque")
 
 
 func _on_player_died() -> void:
 	_death_label.visible = true
 	_death_timer = 2.0
+	audio.play_sfx("dano")
 	_save()
 
 

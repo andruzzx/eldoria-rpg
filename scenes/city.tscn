@@ -1,0 +1,258 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/npc.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/merchant.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/systems/portal.gd" id="6"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(2560, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(120, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(60, 100)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Sky" type="ColorRect" parent="."]
+position = Vector2(0, 0)
+size = Vector2(2560, 720)
+color = Color(0.55, 0.75, 0.95, 1)
+
+[node name="Sun" type="ColorRect" parent="."]
+position = Vector2(2200, 60)
+size = Vector2(50, 50)
+color = Color(0.98, 0.9, 0.55, 1)
+
+[node name="Building1" type="Node2D" parent="."]
+position = Vector2(500, 656)
+
+[node name="Walls" type="ColorRect" parent="Building1"]
+position = Vector2(-70, -120)
+size = Vector2(140, 120)
+color = Color(0.85, 0.8, 0.7, 1)
+
+[node name="Roof" type="Polygon2D" parent="Building1"]
+polygon = PackedVector2Array(-80, -120, 150, -120, 35, -170)
+color = Color(0.6, 0.25, 0.2, 1)
+
+[node name="Door" type="ColorRect" parent="Building1"]
+position = Vector2(-12, -40)
+size = Vector2(24, 40)
+color = Color(0.23, 0.18, 0.16, 1)
+
+[node name="Window" type="ColorRect" parent="Building1"]
+position = Vector2(30, -90)
+size = Vector2(20, 20)
+color = Color(0.55, 0.75, 0.95, 1)
+
+[node name="Building2" type="Node2D" parent="."]
+position = Vector2(1300, 656)
+
+[node name="Walls" type="ColorRect" parent="Building2"]
+position = Vector2(-80, -150)
+size = Vector2(160, 150)
+color = Color(0.8, 0.75, 0.65, 1)
+
+[node name="Roof" type="Polygon2D" parent="Building2"]
+polygon = PackedVector2Array(-90, -150, 170, -150, 40, -200)
+color = Color(0.25, 0.35, 0.6, 1)
+
+[node name="Door" type="ColorRect" parent="Building2"]
+position = Vector2(-12, -40)
+size = Vector2(24, 40)
+color = Color(0.23, 0.18, 0.16, 1)
+
+[node name="Window" type="ColorRect" parent="Building2"]
+position = Vector2(-50, -100)
+size = Vector2(20, 20)
+color = Color(0.55, 0.75, 0.95, 1)
+
+[node name="Window2" type="ColorRect" parent="Building2"]
+position = Vector2(30, -100)
+size = Vector2(20, 20)
+color = Color(0.55, 0.75, 0.95, 1)
+
+[node name="Building3" type="Node2D" parent="."]
+position = Vector2(2100, 656)
+
+[node name="Walls" type="ColorRect" parent="Building3"]
+position = Vector2(-70, -110)
+size = Vector2(140, 110)
+color = Color(0.88, 0.82, 0.72, 1)
+
+[node name="Roof" type="Polygon2D" parent="Building3"]
+polygon = PackedVector2Array(-80, -110, 150, -110, 35, -160)
+color = Color(0.6, 0.25, 0.2, 1)
+
+[node name="Door" type="ColorRect" parent="Building3"]
+position = Vector2(-12, -40)
+size = Vector2(24, 40)
+color = Color(0.23, 0.18, 0.16, 1)
+
+[node name="Window" type="ColorRect" parent="Building3"]
+position = Vector2(30, -80)
+size = Vector2(20, 20)
+color = Color(0.55, 0.75, 0.95, 1)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(0, 656)
+
+[node name="Collision" type="CollisionShape2D" parent="Ground"]
+position = Vector2(1280, 32)
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="Stone" type="ColorRect" parent="Ground"]
+position = Vector2(0, 0)
+size = Vector2(2560, 14)
+color = Color(0.6, 0.58, 0.55, 1)
+
+[node name="Dirt" type="ColorRect" parent="Ground"]
+position = Vector2(0, 14)
+size = Vector2(2560, 50)
+color = Color(0.4, 0.35, 0.3, 1)
+
+[node name="Platform1" type="StaticBody2D" parent="."]
+position = Vector2(700, 520)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform1"]
+position = Vector2(60, 8)
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Wood" type="ColorRect" parent="Platform1"]
+position = Vector2(0, 0)
+size = Vector2(120, 16)
+color = Color(0.4, 0.28, 0.18, 1)
+
+[node name="Platform2" type="StaticBody2D" parent="."]
+position = Vector2(1100, 430)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform2"]
+position = Vector2(60, 8)
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Wood" type="ColorRect" parent="Platform2"]
+position = Vector2(0, 0)
+size = Vector2(120, 16)
+color = Color(0.4, 0.28, 0.18, 1)
+
+[node name="Platform3" type="StaticBody2D" parent="."]
+position = Vector2(1800, 430)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform3"]
+position = Vector2(60, 8)
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Wood" type="ColorRect" parent="Platform3"]
+position = Vector2(0, 0)
+size = Vector2(120, 16)
+color = Color(0.4, 0.28, 0.18, 1)
+
+[node name="Sign" type="Node2D" parent="."]
+position = Vector2(330, 656)
+
+[node name="Post" type="ColorRect" parent="Sign"]
+position = Vector2(-2, -30)
+size = Vector2(4, 30)
+color = Color(0.35, 0.24, 0.15, 1)
+
+[node name="Board" type="ColorRect" parent="Sign"]
+position = Vector2(-55, -58)
+size = Vector2(110, 28)
+color = Color(0.4, 0.28, 0.18, 1)
+
+[node name="Label" type="Label" parent="Sign"]
+position = Vector2(-52, -56)
+theme_override_font_sizes/font_size = 12
+text = "Cidade Principal"
+
+[node name="PortalBack" type="Area2D" parent="."]
+position = Vector2(60, 656)
+script = ExtResource("6")
+target_scene = "res://scenes/mines.tscn"
+spawn_position = Vector2(2400, 656)
+portal_name = "Minas Abandonadas"
+
+[node name="Arch" type="ColorRect" parent="PortalBack"]
+position = Vector2(-18, -100)
+size = Vector2(36, 100)
+color = Color(0.55, 0.75, 0.95, 0.7)
+
+[node name="Collision" type="CollisionShape2D" parent="PortalBack"]
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="Label" type="Label" parent="PortalBack"]
+position = Vector2(-70, -130)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "→ Minas Abandonadas (entre)"
+
+[node name="Guard" parent="." instance=ExtResource("4")]
+position = Vector2(800, 656)
+npc_name = "Guarda Lena"
+
+[node name="Citizen" parent="." instance=ExtResource("4")]
+position = Vector2(1500, 656)
+npc_name = "Cidadã Mira"
+
+[node name="MerchantCity" parent="." instance=ExtResource("5")]
+position = Vector2(1900, 656)
+npc_name = "Comerciante Yara"
+
+[node name="Coin1" parent="." instance=ExtResource("3")]
+position = Vector2(750, 480)
+
+[node name="Coin2" parent="." instance=ExtResource("3")]
+position = Vector2(1150, 390)
+
+[node name="Coin3" parent="." instance=ExtResource("3")]
+position = Vector2(1350, 480)
+
+[node name="Coin4" parent="." instance=ExtResource("3")]
+position = Vector2(1650, 480)
+
+[node name="Coin5" parent="." instance=ExtResource("3")]
+position = Vector2(1850, 390)
+
+[node name="Coin6" parent="." instance=ExtResource("3")]
+position = Vector2(2250, 480)
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector2(120, 656)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="CoinsLabel" type="Label" parent="HUD"]
+position = Vector2(16, 12)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Moedas: 0"
+
+[node name="HelpLabel" type="Label" parent="HUD"]
+position = Vector2(16, 684)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "A/D ou setas: mover • Espaço: pular • E: falar • J: atacar • K: habilidade"
+
+[node name="GoalLabel" type="Label" parent="HUD"]
+visible = false
+position = Vector2(390, 320)
+size = Vector2(500, 60)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "Parabéns! Fim da demonstração."
+horizontal_alignment = 1

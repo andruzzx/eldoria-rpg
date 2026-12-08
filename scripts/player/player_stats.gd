@@ -35,25 +35,33 @@ const STAT_KEYS := ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]
 @export var active_skill_id := ""
 @export var equipment_bonus := {}
 @export var passive_effects := {}
+## Evolução de classe (Etapa 4): "" enquanto não evoluiu; depois, o id
+## da classe avançada (ex.: "cavaleiro"). Os bônus da evolução vivem em
+## evolution_bonus: {"atributos": {...}, "hp_pct": x, "mp_pct": y,
+## "attack_pct": x, "crit": x}.
+@export var evolution_id := ""
+@export var evolution_bonus := {}
 
 
-## Atributo efetivo: base + equipamento + passivas que dão atributos.
+## Atributo efetivo: base + equipamento + passivas + evolução.
 func effective_attr(key: String) -> int:
 	var value := int(attributes.get(key, 0))
 	value += int(equipment_bonus.get(key, 0))
 	var attr_bonus: Dictionary = passive_effects.get("atributos", {})
 	value += int(attr_bonus.get(key, 0))
+	var evo_attrs: Dictionary = evolution_bonus.get("atributos", {})
+	value += int(evo_attrs.get(key, 0))
 	return value
 
 
 func hp_max() -> int:
 	var base := BASE_HP + effective_attr("VIT") * HP_PER_VIT + (level - 1) * HP_PER_LEVEL
-	return int(base * (1.0 + float(passive_effects.get("hp_pct", 0.0))))
+	return int(base * (1.0 + float(passive_effects.get("hp_pct", 0.0)) + float(evolution_bonus.get("hp_pct", 0.0))))
 
 
 func mp_max() -> int:
 	var base := BASE_MP + effective_attr("INT") * MP_PER_INT + (level - 1) * MP_PER_LEVEL
-	return int(base * (1.0 + float(passive_effects.get("mp_pct", 0.0))))
+	return int(base * (1.0 + float(passive_effects.get("mp_pct", 0.0)) + float(evolution_bonus.get("mp_pct", 0.0))))
 
 
 func xp_needed(next_level: int = -1) -> int:
@@ -63,7 +71,7 @@ func xp_needed(next_level: int = -1) -> int:
 
 func attack_power() -> int:
 	var base := effective_attr("FOR") * 2 + level
-	return int(base * (1.0 + float(passive_effects.get("attack_pct", 0.0))))
+	return int(base * (1.0 + float(passive_effects.get("attack_pct", 0.0)) + float(evolution_bonus.get("attack_pct", 0.0))))
 
 
 func magic_power() -> int:
@@ -71,7 +79,7 @@ func magic_power() -> int:
 
 
 func crit_chance() -> float:
-	return 5.0 + float(effective_attr("SOR")) * 0.5 + float(effective_attr("DES")) * 0.2 + float(passive_effects.get("crit", 0.0))
+	return 5.0 + float(effective_attr("SOR")) * 0.5 + float(effective_attr("DES")) * 0.2 + float(passive_effects.get("crit", 0.0)) + float(evolution_bonus.get("crit", 0.0))
 
 
 ## Aplica uma classe ao personagem: atributos-base do data/classes.json,
@@ -116,7 +124,8 @@ func unlock_skill(skill_id: String, tree_data: Dictionary) -> bool:
 	if not skills.has(skill_id):
 		return false
 	var skill: Dictionary = skills[skill_id]
-	if str(skill.get("classe", "")) != class_id:
+	# Habilidades da classe base ou da classe evoluída.
+	if str(skill.get("classe", "")) != class_id and str(skill.get("classe", "")) != evolution_id:
 		return false
 	if unlocked_skills.has(skill_id):
 		return false
@@ -169,6 +178,35 @@ func gain_xp(amount: int) -> void:
 		mp = mp_max()
 
 
+## Evolui a classe (Etapa 4): exige nível 10, classe base certa e
+## nenhuma evolução anterior. Aplica os bônus de atributos e de
+## percentuais da evolução, registra evolution_id, desbloqueia de graça
+## a habilidade assinatura (que vira a ativa quando for ativa) e enche
+## vida/mana. Retorna false quando a evolução não é permitida.
+func evolve_to(evo_id: String, classes_data: Dictionary, tree_data: Dictionary) -> bool:
+	if not Evolution.can_evolve(level, class_id, evolution_id, evo_id, classes_data):
+		return false
+	var evo := Evolution.evolution_data(evo_id, classes_data)
+	evolution_id = evo_id
+	var bonus_attrs: Dictionary = evo.get("bonus_atributos", {})
+	for key in bonus_attrs:
+		if STAT_KEYS.has(key):
+			attributes[key] = int(attributes.get(key, 0)) + int(bonus_attrs[key])
+	evolution_bonus = (evo.get("bonus", {}) as Dictionary).duplicate()
+	var signature := Evolution.signature_skill(evo_id, classes_data)
+	if signature != "":
+		var skills: Dictionary = tree_data.get("skills", {})
+		if skills.has(signature) and not unlocked_skills.has(signature):
+			unlocked_skills.append(signature)
+			var skill: Dictionary = skills[signature]
+			if str(skill.get("tipo", "")).begins_with("ativa"):
+				active_skill_id = signature
+	recalc_passives(tree_data)
+	hp = hp_max()
+	mp = mp_max()
+	return true
+
+
 func to_dict() -> Dictionary:
 	return {
 		"save_version": Game.SAVE_VERSION,
@@ -185,6 +223,8 @@ func to_dict() -> Dictionary:
 		"gold": gold,
 		"unlocked_skills": unlocked_skills.duplicate(),
 		"active_skill_id": active_skill_id,
+		"evolution_id": evolution_id,
+		"evolution_bonus": evolution_bonus.duplicate(),
 	}
 
 
@@ -213,5 +253,8 @@ static func from_dict(data: Dictionary) -> PlayerStats:
 		stats.active_skill_id = Combat.skill_for_class(stats.class_id)
 	if stats.unlocked_skills.is_empty():
 		stats.unlocked_skills = [stats.active_skill_id]
+	stats.evolution_id = str(data.get("evolution_id", ""))
+	var evo_bonus: Dictionary = data.get("evolution_bonus", {})
+	stats.evolution_bonus = evo_bonus.duplicate()
 	stats.recalc_passives(DataLoader.skill_tree())
 	return stats

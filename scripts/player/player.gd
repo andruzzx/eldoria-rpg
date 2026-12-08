@@ -194,7 +194,7 @@ func use_skill() -> bool:
 	var kind := str(skill.get("tipo", "corpo_a_corpo"))
 	match kind:
 		"projetil", "ativa_projetil":
-			_spawn_projectile(damage, "bola_de_fogo" if str(skill.get("classe", "")) == "mago" else "flecha")
+			_spawn_projectile(damage, "bola_de_fogo" if str(skill.get("classe", "")) in ["mago", "mago_arcano"] else "flecha")
 		"projetil_duplo", "ativa_projetil_duplo":
 			_spawn_projectile(damage, "flecha", Vector2(0, -8))
 			_spawn_projectile(damage, "flecha", Vector2(0, 8))

@@ -1,5 +1,142 @@
 # Changelog — RPG 2D Fantasy (Eldoria)
 
+## Etapas 4 e 5 — Evoluções, novas regiões, áudio, conquistas e aprimoramento (2026-12-07)
+
+As Etapas 4 e 5 foram construídas **em paralelo**, em cópias isoladas
+(`~/workspace/rpg-etapa4/` e `~/workspace/rpg-etapa5/`), e juntadas neste
+merge no projeto principal. Arquivos compartilhados foram mesclados item
+por item: `data/items.json` (31 itens da Etapa 5 + 9 do loot da Etapa 4 =
+40 itens, loja com 16), `data/classes.json` e `data/skill_tree.json`
+(Etapa 4: chave `evolucoes` e 12 → 22 habilidades),
+`scripts/player/player_stats.gd` (Etapa 4: `evolution_id`,
+`evolution_bonus`, `evolve_to`).
+
+### Etapa 4 — Evoluções de classe, Minas, Caverna (dungeon) e Cidade Principal
+
+- **Evoluções de classe** (`scripts/core/evolution.gd` +
+  `data/classes.json` + `PlayerStats.evolve_to`): no nível 10, cada classe
+  pode evoluir — Espadachim → Cavaleiro ou Templário, Mago → Mago Arcano,
+  Arqueiro → Caçador, Gatuno → Assassino. A evolução aplica bônus de
+  atributos e percentuais, desbloqueia de graça a habilidade assinatura
+  (que vira a ativa) e enche vida/mana. Só uma evolução por personagem.
+  `unlock_skill` passou a aceitar habilidades da classe evoluída. Salvo
+  no save (`evolution_id`, `evolution_bonus`).
+- **Habilidades das evoluções** (`data/skill_tree.json`, +10): Carga do
+  Cavaleiro, Escudo Divino, Julgamento Sagrado, Aura Sagrada, Chuva
+  Arcana, Foco Arcano, Flecha Perfurante, Rastreador, Lâmina Fantasma e
+  Sombra Eterna.
+- **Monstros novos** (`data/enemies.json` + `scripts/enemies/enemy_data.gd`):
+  Morcego da Mina, Esqueleto Mineiro e Golem de Pedra (Minas); Morcego da
+  Caverna, Aranha Venenosa e Esqueleto Guerreiro (Caverna); Guardião da
+  Caverna (chefe da dungeon, vida 400, 300 XP + 150 ouro).
+- **Minas Abandonadas** (`scenes/mines.tscn`), **Caverna dos Monstros**
+  (`scenes/cave.tscn`, com o nó `Dungeon` em `scripts/systems/dungeon.gd`)
+  e **Cidade Principal** (`scenes/city.tscn`, zona segura com a
+  Comerciante Yara). Portais de entrada adicionados no merge:
+  `PortalMines` na vila (1650,656) e `PortalCave` na floresta (2400,656).
+- **Loot novo** (`data/loot_etapa4.json`, mesclado em `items.json`): 9
+  itens — Asa de Morcego, Pedra Bruta, Núcleo de Pedra, Osso Antigo,
+  Veneno de Aranha, Teia de Aranha, Espada Antiga, Coração de Pedra e
+  Armadura do Guardião (Lendário).
+- **Correção no merge**: `Combat.skill_damage` e `Player.use_skill`
+  tratavam a Chuva Arcana (`mago_arcano`) como ataque físico e projétil
+  de flecha; agora `mago` e `mago_arcano` usam poder mágico e projétil de
+  bola de fogo. `Combat.skill_for_class` também mapeia as 5 classes
+  evoluídas para suas habilidades assinatura.
+
+### Etapa 5 — Áudio, conquistas, aprimoramento e economia
+
+- **Áudio** (`scripts/systems/audio_manager.gd`): efeitos sonoros e
+  música gerados por código (AudioStreamWAV sintetizado, 22050 Hz, 8
+  bits), sem arquivos baixados. Efeitos: ataque, dano recebido, moeda,
+  morte de monstro e subida de nível. Música: um loop por região (vila e
+  floresta), com volume e mudo. Ligado no `Main`: `AudioManager` criado
+  como filho, `set_music` por cena e `play_sfx` nos handlers de moeda,
+  dano, morte e subida de nível.
+- **Conquistas** (`scripts/systems/achievements.gd` +
+  `data/achievements.json`): 7 conquistas com recompensa em XP/ouro
+  (Caçador iniciante, Colecionador de moedas, Matador do Rei Lobo,
+  Veterano, Herói de Aldoria, Primeira forja e Bolso cheio). Ligadas no
+  `Main`: eventos de morte, moeda, chefe, nível, missão e ouro; o sinal
+  `unlocked` mostra o aviso na tela e aplica a recompensa.
+- **Aprimoramento** (`scripts/systems/enhancement.gd`): cada item
+  equipável sobe até +5, gastando ouro e Pedras de Forja; cada nível soma
+  +1 em cada atributo do bônus-base. O bônus extra é somado em
+  `Main._apply_bonuses()`. Guardado no `Game.session_enhancement`, como
+  os equipamentos, para sobreviver às trocas de região.
+- **Economia**: `data/items.json` 20 → 31 itens (3 materiais novos e 8
+  equipamentos, incluindo a Lâmina Sombria épica e o Amuleto do Rei Lobo
+  lendário; loja com 16 itens) e `data/recipes.json` 3 → 12 receitas.
+- **Save/load** (`scripts/systems/save_manager.gd`): `save_game()` aceita
+  `achievements`, `enhancement` e `audio` (opcionais); novos
+  `load_achievements()`, `load_enhancement()` e `load_audio()`. Saves
+  antigos sem essas chaves carregam com os padrões. A tela de título
+  zera/carrega conquistas e aprimoramento junto com o resto da sessão.
+
+### Testado de verdade (no projeto principal, após o merge)
+
+- Importação com `godot --headless --path . --import`: saída limpa, exit 0.
+- `test_foundation.gd`: **34/34 PASS** · `test_scene.gd`: **12/12 PASS** ·
+  `test_combat.gd`: **41/41 PASS** · `test_stage3.gd`: **85/85 PASS** ·
+  `test_touch.gd`: **28/28 PASS** · `test_etapa4.gd`: **90/90 PASS** ·
+  `test_etapa5.gd`: **49/49 PASS** — **339 testes, 0 falhas**.
+- Tela de título (`--quit-after 180`): saída limpa, exit 0.
+
+### Não feito (fica para as próximas etapas)
+
+- Interface de evolução (botão na tela de progressão): a evolução hoje é
+  por código (`stats.evolve_to`); os dados e testes estão prontos.
+- Interface de aprimoramento (botão na loja ou no painel de progressão):
+  o sistema e o bônus já funcionam, mas não há botão para aprimorar.
+- Tela de lista de conquistas: os desbloqueios avisam na tela, mas não há
+  painel para ver todas.
+- Música por região só cobre vila/floresta; Minas, Caverna e Cidade usam
+  o loop da floresta.
+- Pixel art final (sprites continuam placeholders gerados por código).
+
+## Versão web + controles de toque (2026-12-07)
+
+Versão HTML5 do jogo para jogar no celular, com botões de toque na tela.
+Exportada com Godot 4.3 (preset "Web", threads desligadas para funcionar
+sem os cabeçalhos COOP/COEP do GitHub Pages). Arquivos em
+`exports/web/` (não versionados; o `.gitignore` já exclui `exports/`).
+
+### Criado
+
+- **Controles de toque** (`scripts/core/touch_controls.gd`): botões grandes
+  na tela — ◀ ▶ mover (segurar), PULAR, ATK, HAB, POÇÃO e FALAR — que
+  acionam as mesmas ações de Input do teclado (`Input.action_press` /
+  `Input.action_release`), sem lógica separada no jogo. Aparecem só em
+  aparelhos com tela de toque (`DisplayServer.is_touchscreen_available()`);
+  no PC ficam escondidos. O texto de ajuda do HUD muda para os botões
+  quando há toque. Testes em `scripts/core/test_touch.gd`.
+- **Exportação web** (`export_presets.cfg`): preset "Web" com
+  `variant/thread_support=false`, `canvas_resize_policy=2` (adaptativo) e
+  `html/focus_canvas_on_start=true`. Templates oficiais do Godot 4.3
+  instalados em `~/.local/share/godot/export_templates/4.3.stable/`.
+- **Testes** (`scripts/core/test_touch.gd`): 29 verificações — 7 botões com
+  as ações certas, escondidos sem toque, `force_show()`, segurar/soltar
+  acionando e liberando as ações, e montagem no HUD da cena principal.
+
+### Testado de verdade
+
+- Importação com `godot --headless --path . --import`: saída limpa, exit 0.
+- `test_touch.gd`: **29/29 PASS**.
+- `test_foundation.gd`: **34/34 PASS** (sem regressão).
+- `test_scene.gd`: **12/12 PASS** (sem regressão).
+- `test_combat.gd`: **41/41 PASS** (sem regressão).
+- `test_stage3.gd`: **85/85 PASS** (sem regressão).
+- Exportação web: `godot --headless --path . --export-release "Web"
+  exports/web/index.html` — exit 0. Arquivos gerados: `index.html` (4.841 B),
+  `index.js` (331.495 B), `index.wasm` (35.376.909 B, o motor Godot),
+  `index.pck` (168.240 B, o jogo), `index.audio.worklet.js` e ícones — total
+  ~36 MB. Servido localmente com `python3 -m http.server`: `index.html`,
+  `index.js`, `index.wasm`, `index.pck` e `index.audio.worklet.js` todos com
+  HTTP 200 e tamanhos conferidos. Sem threads (`variant/thread_support=false`),
+  então não precisa dos cabeçalhos COOP/COEP — funciona no GitHub Pages.
+  Não testado em navegador real com toque (só headless + curl); o primeiro
+  carregamento no celular baixa ~36 MB.
+
 ## Etapa 3 — Progressão, equipamentos, economia, missões e Floresta Antiga (2026-12-07)
 
 Progressão com pontos, árvore de habilidades, equipamentos com raridades,

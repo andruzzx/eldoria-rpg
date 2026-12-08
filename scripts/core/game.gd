@@ -31,6 +31,10 @@ var session_stats: PlayerStats = null
 var session_inventory: Inventory = null
 var session_equipment: Equipment = null
 var session_quests: Quests = null
+## Conquistas e aprimoramento (Etapas 5): vivem na sessão como os
+## equipamentos, para sobreviver às trocas de região por portal.
+var session_achievements: Achievements = null
+var session_enhancement: Enhancement = null
 ## Verdadeiro enquanto um painel (loja, missões, progressão) está aberto:
 ## o jogador fica parado (ver Player._physics_process).
 var ui_open := false

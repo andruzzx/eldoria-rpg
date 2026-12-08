@@ -17,13 +17,19 @@ static func magic_power(stats: PlayerStats) -> int:
 	return int(stats.attributes["INT"]) * 2 + stats.level
 
 
-## Habilidade ativa de cada classe (ver data/skills.json).
+## Habilidade ativa de cada classe (ver data/skills.json). Evoluções
+## (Etapa 4) usam a habilidade assinatura da classe avançada.
 static func skill_for_class(class_id: String) -> String:
 	var map := {
 		"espadachim": "golpe_poderoso",
 		"mago": "bola_de_fogo",
 		"arqueiro": "flecha_dupla",
 		"gatuno": "golpe_furtivo",
+		"cavaleiro": "carga_do_cavaleiro",
+		"templario": "julgamento_sagrado",
+		"mago_arcano": "chuva_arcana",
+		"cacador": "flecha_perfurante",
+		"assassino": "lamina_fantasma",
 	}
 	return str(map.get(class_id, "golpe_poderoso"))
 
@@ -31,13 +37,13 @@ static func skill_for_class(class_id: String) -> String:
 ## Dano da habilidade a partir do tipo e dos atributos do personagem.
 ## Tipos da Etapa 2 ("projetil", "projetil_duplo", "corpo_a_corpo") e da
 ## Etapa 3 ("ativa_projetil", "ativa_projetil_duplo", "ativa_corpo_a_corpo").
-## "projetil": poder mágico (mago) ou poder de ataque (arqueiro) x mult.
-## O projétil duplo dispara 2 vezes esse dano.
+## "projetil": poder mágico (mago e mago_arcano) ou poder de ataque
+## (arqueiro e caçador) x mult. O projétil duplo dispara 2 vezes esse dano.
 static func skill_damage(stats: PlayerStats, skill: Dictionary) -> int:
 	var mult := float(skill.get("multiplicador", 1.0))
 	match str(skill.get("tipo", "corpo_a_corpo")):
 		"projetil", "ativa_projetil":
-			if str(skill.get("classe", "")) == "mago":
+			if str(skill.get("classe", "")) in ["mago", "mago_arcano"]:
 				return int(magic_power(stats) * mult)
 			return int(stats.attack_power() * mult)
 		"projetil_duplo", "ativa_projetil_duplo":

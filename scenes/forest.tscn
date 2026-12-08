@@ -229,6 +229,30 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
 text = "→ Vila de Aldoria (entre)"
 
+[node name="PortalCave" type="Area2D" parent="."]
+position = Vector2(2400, 656)
+script = ExtResource("7")
+target_scene = "res://scenes/cave.tscn"
+spawn_position = Vector2(120, 656)
+portal_name = "Caverna dos Monstros"
+
+[node name="Arch" type="ColorRect" parent="PortalCave"]
+position = Vector2(-18, -100)
+size = Vector2(36, 100)
+color = Color(0.6, 0.4, 0.85, 0.7)
+
+[node name="Collision" type="CollisionShape2D" parent="PortalCave"]
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="Label" type="Label" parent="PortalCave"]
+position = Vector2(-70, -130)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "→ Caverna dos Monstros (entre)"
+
 [node name="Coin1" parent="." instance=ExtResource("3")]
 position = Vector2(450, 480)
 
